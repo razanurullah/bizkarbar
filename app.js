@@ -199,6 +199,23 @@ function loadAll() {
     S.profile = (profiles || []).find(function (p) {
       return p.id === myId; }) || null;
     S.allProfiles = profiles || [];
+    if (!S.profile && myId && !DEMO) {
+      /* Account created before profile existed: create it now.
+         Trigger promotes Super Admin mobile automatically. */
+      var em = S.session.user.email || "";
+      var ident = A.identifierFromAuthEmail(em) || em;
+      var meta = S.session.user.user_metadata || {};
+      return DB.upsert("profiles", { id: myId,
+        name: meta.name || ident, ident: meta.ident || ident,
+        role: "pending", shop_id: null, active: true })
+        .then(function () { return DB.list("profiles"); })
+        .then(function (ps) {
+          S.allProfiles = ps || [];
+          S.profile = S.allProfiles.find(function (p) {
+            return p.id === myId; }) || null;
+          return DB.list("shops");
+        });
+    }
     return DB.list("shops");
   }).then(function (shops) {
     S.shops = shops || [];
