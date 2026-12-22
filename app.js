@@ -91,6 +91,21 @@ var DB = {
         { id: row.id, shop_id: row.shop_id, data: row }) })
       .then(checkRes);
   },
+  update: function (table, id, row) {
+    if (DEMO) {
+      loadDemo();
+      var rows = demoDB.rows[table];
+      var i = rows.findIndex(function (r) { return r.id === id; });
+      if (i >= 0) rows[i] = Object.assign({}, rows[i], row);
+      saveDemo(); return Promise.resolve(row);
+    }
+    return fetch(CFG.SUPABASE_URL + "/rest/v1/bk_" + table +
+      "?id=eq." + encodeURIComponent(id), {
+      method: "PATCH",
+      headers: Object.assign(authHeaders(),
+        { "Prefer": "return=representation" }),
+      body: JSON.stringify(row) }).then(checkRes);
+  },
   remove: function (table, id) {
     if (DEMO) {
       loadDemo();
@@ -1362,9 +1377,8 @@ window.Bk = {
     var p = (S.allProfiles || []).find(function (x) {
       return x.id === profileId; });
     if (!p) return;
-    var row = Object.assign({}, p, { role: newRole,
-      shop_id: p.shop_id || shopId(), active: true });
-    DB.upsert("profiles", row).then(function () {
+    DB.update("profiles", profileId, { role: newRole,
+      shop_id: p.shop_id || shopId(), active: true }).then(function () {
       toast("অনুমোদন হয়েছে"); return refresh(); })
       .catch(function (e) { toast(e.message); });
   },
